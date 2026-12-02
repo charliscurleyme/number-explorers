@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Number Explorers</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful nursery game, short rounds, everything read aloud
+   IDEA: the classroom whiteboard counting game, brought home
+   PICTURE: the play board itself, with hand-drawn rockets, dinosaurs and flags
+   COLOUR and TYPE: each world has its own palette; Fredoka throughout
+   LAYOUT: top bar, question, picture boxes, big answer buttons */
+:root{color-scheme:light;--bg:#fff6e6;--ink:#2a2440;--box:#fff;--line:#f0c36d;--acc:#ff7a3d;--accInk:#fff;--soft:#ffe7c2}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--ink);font:500 18px/1.4 Fredoka,"Trebuchet MS",system-ui,sans-serif;overflow-x:clip;user-select:none;-webkit-user-select:none}
+body.space{--bg:#17134a;--ink:#fff;--box:#251f6b;--line:#7d72ff;--acc:#ffd23f;--accInk:#17134a;--soft:#3a3290;
+ background-color:#17134a;background-image:radial-gradient(1.5px 1.5px at 10% 20%,#fff 50%,transparent 51%),radial-gradient(2px 2px at 80% 12%,#fff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 30% 75%,#fffa 50%,transparent 51%),radial-gradient(2px 2px at 62% 52%,#fffa 50%,transparent 51%),radial-gradient(1.5px 1.5px at 92% 82%,#fff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 45% 8%,#fff 50%,transparent 51%),radial-gradient(circle at 88% 0%,#3b2f9a 0,transparent 45%);background-attachment:fixed}
+body.dino{--bg:#e4f2cf;--ink:#22401a;--box:#fffdf4;--line:#7bb84a;--acc:#f08a24;--accInk:#fff;--soft:#d6ecb6;background:linear-gradient(#e4f2cf 65%,#c6e19e) fixed}
+body.flags{--bg:#dcf0fb;--ink:#0d2b45;--box:#fff;--line:#3a8ee6;--acc:#e8453c;--accInk:#fff;--soft:#cbe7f8;background:linear-gradient(#dcf0fb 60%,#bfe0f4) fixed}
+[hidden]{display:none!important}
+.wrap{max-width:1000px;margin:0 auto;padding:16px max(4vw,14px) 32px;display:flex;flex-direction:column;gap:16px}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;touch-action:manipulation;padding:0}
+button:focus-visible{outline:4px solid var(--acc);outline-offset:3px}
+h1{font-size:clamp(36px,8vw,52px);line-height:1.05;margin:6px 0 0;font-weight:700;text-wrap:balance}
+.sub{margin:0;font-size:18px;opacity:.85}
+.label{font-weight:600;font-size:21px;margin:6px 0 -4px}
+.worlds,.games{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.world{border:5px solid transparent;border-radius:24px;padding:12px 6px 10px;display:flex;flex-direction:column;align-items:center;gap:4px;box-shadow:0 6px 0 rgba(0,0,0,.12);font-weight:600;font-size:clamp(16px,4vw,20px)}
+.world svg{width:min(96px,22vw);height:auto}
+.world.space{background:#251f6b;color:#fff}.world.dino{background:#d6ecb6;color:#22401a}.world.flags{background:#cbe7f8;color:#0d2b45}
+.world[aria-pressed=true]{border-color:var(--acc);transform:translateY(-3px)}
+.game{background:var(--acc);color:var(--accInk);border-radius:22px;padding:14px 10px;font-size:26px;font-weight:700;box-shadow:0 6px 0 rgba(0,0,0,.2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:112px}
+.game small{font-size:16px;font-weight:500}
+.game:active,.ans:active,.world:active,.btn:active{transform:translateY(3px);box-shadow:0 3px 0 rgba(0,0,0,.2)}
+.levels{display:flex;gap:10px;flex-wrap:wrap}
+.lvl{padding:10px 20px;border-radius:999px;background:var(--box);border:3px solid var(--line);font-weight:600;min-height:50px}
+.lvl[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tip{font-size:15px;opacity:.75;margin:4px 0 0}
+.bar{display:flex;align-items:center;gap:10px}
+.icon{width:54px;height:54px;border-radius:50%;background:var(--box);border:3px solid var(--line);display:grid;place-items:center;flex:none}
+.icon svg{width:28px;height:28px}
+.prog{flex:1;display:flex;justify-content:center;gap:6px}
+.prog svg{width:clamp(28px,8vw,42px);height:auto}
+.q{align-self:center;background:var(--box);border:5px solid var(--acc);border-radius:22px;padding:6px 24px;font-size:clamp(34px,9vw,56px);font-weight:700;display:flex;align-items:center;gap:.3em;line-height:1.2}
+.blank{display:inline-grid;place-items:center;min-width:1.25em;height:1.25em;border-radius:14px;background:var(--soft)}
+.blank.ok{background:#3cb371;color:#fff}
+.ask{text-align:center;font-size:clamp(24px,5.5vw,32px);font-weight:600;margin:0;text-wrap:balance}
+.boxes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px}
+.box{background:var(--box);border:5px solid var(--line);border-radius:26px;padding:12px;display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:6px;min-height:150px;width:100%}
+.box.right{border-color:#3cb371;box-shadow:0 0 0 6px rgba(60,179,113,.35)}
+.box.wrong{opacity:.55}
+.obj{position:relative;width:clamp(58px,15vw,86px);aspect-ratio:1;border-radius:18px;display:block}
+.obj svg{width:100%;height:100%;display:block;pointer-events:none}
+.badge{position:absolute;top:-6px;right:-6px;width:32px;height:32px;border-radius:50%;background:var(--acc);color:var(--accInk);font-weight:700;font-size:19px;display:none;place-items:center;box-shadow:0 2px 0 rgba(0,0,0,.25)}
+.obj.on .badge{display:grid}
+.pop{animation:pop .35s}
+@keyframes pop{50%{transform:scale(1.2)}}
+.tally{text-align:center;font-size:20px;min-height:28px;margin:0;opacity:.9}
+.answers{display:flex;justify-content:center;gap:16px;flex-wrap:wrap}
+.ans{width:clamp(80px,22vw,104px);aspect-ratio:1;border-radius:24px;background:var(--acc);color:var(--accInk);font-size:clamp(40px,10vw,56px);font-weight:700;box-shadow:0 6px 0 rgba(0,0,0,.22)}
+.ans.ok{background:#3cb371;color:#fff}
+.ans.no{opacity:.3;animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-9px)}75%{transform:translateX(9px)}}
+.done{align-items:center;text-align:center;padding-top:40px}
+.bigstars{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.bigstars svg{width:clamp(52px,15vw,84px);height:auto}
+.fact{background:var(--box);border:4px dashed var(--line);border-radius:22px;padding:14px 20px;max-width:560px;font-size:21px;margin:0}
+.fact b{display:block;font-size:17px;opacity:.75;margin-bottom:2px}
+.row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.btn{background:var(--acc);color:var(--accInk);border-radius:999px;padding:14px 26px;font-size:22px;font-weight:700;box-shadow:0 6px 0 rgba(0,0,0,.2);min-height:56px}
+.btn.alt{background:var(--box);color:var(--ink);border:3px solid var(--line)}
+.cf{position:fixed;top:-40px;width:26px;height:26px;pointer-events:none;z-index:9;animation:fall 1.5s ease-in forwards}
+@keyframes fall{to{transform:translateY(115vh) rotate(380deg)}}
+.games{grid-template-columns:repeat(4,minmax(0,1fr))}
+.stackc{display:flex;flex-direction:column;gap:14px;align-items:center}
+.pieces{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+.piece{background:var(--box);border:4px solid var(--line);border-radius:22px;padding:12px 8px;display:flex;flex-direction:column;align-items:center;gap:2px;font-weight:600;font-size:22px;min-height:150px;box-shadow:0 6px 0 rgba(0,0,0,.12)}
+.glyph{font-family:"Segoe UI Symbol","Noto Sans Symbols 2","Noto Sans Symbols","DejaVu Sans",serif;line-height:1}
+.piece .glyph{font-size:64px}
+.piece small{font-size:15px;font-weight:500}
+.lv{display:flex;gap:2px}.lv svg{width:20px;height:20px}
+.board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));width:min(100%,460px);aspect-ratio:1;border-radius:14px;overflow:hidden;border:6px solid #7a5230;box-shadow:0 8px 0 rgba(0,0,0,.18)}
+.sq{position:relative;display:grid;place-items:center;aspect-ratio:1}
+.sq.l{background:#f3e3c3}.sq.d{background:#b58863}
+.sq svg{width:82%;height:82%}
+.sq .glyph{font-size:clamp(38px,11vw,62px);color:#1d1d2b;text-shadow:0 2px 0 rgba(255,255,255,.6)}
+.sq.can::after{content:'';position:absolute;width:30%;height:30%;border-radius:50%;background:rgba(40,170,90,.75);pointer-events:none}
+.sq.can.has::after{width:88%;height:88%;background:none;border:5px solid rgba(40,170,90,.9)}
+/* ---- kid-friendly polish ---- */
+.deco{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.deco span{position:absolute;opacity:.28;animation:float 8s ease-in-out infinite}
+.deco svg{width:100%;height:100%;display:block}
+.deco .ground{position:absolute;left:0;right:0;bottom:0;height:22vh;opacity:1;animation:none}
+@keyframes float{50%{transform:translateY(-18px) rotate(8deg)}}
+.wrap{position:relative;z-index:1}
+.hero{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.rainbow span{display:inline-block;text-shadow:0 4px 0 rgba(0,0,0,.18);animation:wave 2.4s ease-in-out infinite}
+@keyframes wave{50%{transform:translateY(-5px)}}
+#mascot{width:clamp(84px,22vw,140px);flex:none;animation:float 4s ease-in-out infinite}
+#mascot svg{width:100%;height:auto;display:block}
+.label{display:inline-flex;align-self:flex-start;background:var(--box);border-radius:999px;padding:4px 16px;box-shadow:0 4px 0 rgba(0,0,0,.1)}
+.game{color:#fff;border-radius:28px;box-shadow:0 8px 0 rgba(0,0,0,.22),inset 0 -6px 0 rgba(0,0,0,.12);text-shadow:0 2px 0 rgba(0,0,0,.2)}
+.game .gi{font-size:34px;line-height:1}
+.game[data-mode=count]{background:linear-gradient(#ff9a5c,#ff6b2c)}
+.game[data-mode=add]{background:linear-gradient(#56d08a,#2fa864)}
+.game[data-mode=more]{background:linear-gradient(#5fb0ff,#2f80e0)}
+.game[data-mode=chess]{background:linear-gradient(#b77ae0,#8a3fc4)}
+.world{border-radius:28px;box-shadow:0 8px 0 rgba(0,0,0,.18)}
+.world svg{animation:float 5s ease-in-out infinite}
+.box{border-width:6px;border-radius:30px;box-shadow:0 8px 0 rgba(0,0,0,.12)}
+.obj{animation:pin .45s cubic-bezier(.3,1.6,.5,1) backwards}
+@keyframes pin{from{transform:scale(0)}}
+.ans{color:#fff;border-radius:28px;box-shadow:0 8px 0 rgba(0,0,0,.22),inset 0 -6px 0 rgba(0,0,0,.12);text-shadow:0 2px 0 rgba(0,0,0,.2)}
+.ans:nth-child(1){background:linear-gradient(#ff9a5c,#ff6b2c)}
+.ans:nth-child(2){background:linear-gradient(#5fb0ff,#2f80e0)}
+.ans:nth-child(3){background:linear-gradient(#56d08a,#2fa864)}
+.ans.ok{background:#3cb371;outline:6px solid #ffd23f}
+.q{border-width:6px;border-radius:28px;box-shadow:0 8px 0 rgba(0,0,0,.15)}
+.langBtn{display:flex;border-radius:999px;background:var(--box);border:3px solid var(--line);padding:3px;gap:2px;flex:none;height:54px;align-items:stretch}
+.langBtn span{display:grid;place-items:center;padding:0 12px;border-radius:999px;font-weight:700;font-size:17px;opacity:.6}
+.langBtn span.on{background:var(--acc);color:var(--accInk);opacity:1}
+.mus.off{opacity:.45}
+.mus.off svg{transform:scale(.85)}
+@media(max-width:760px){.games{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){.deco span,.rainbow span,#mascot,.world svg,.obj{animation:none}}
+@media(max-width:560px){.games{grid-template-columns:1fr}.game{min-height:70px;flex-direction:row;gap:12px;font-size:24px}}
+@media(prefers-reduced-motion:reduce){.cf{display:none}.pop,.ans.no{animation:none}}
+</style>
+</head>
+<body class="space">
+
+<div class="deco" id="deco" aria-hidden="true"></div>
+<main id="home" class="wrap">
+  <div class="bar" style="justify-content:flex-end"><button class="langBtn" aria-label="English / Gaeilge"></button><button class="icon mus" aria-label="Music on or off"><svg viewBox="0 0 24 24"><path d="M9 18.5A2.5 2.5 0 1 1 7 16V5l12-2v12.5A2.5 2.5 0 1 1 17 13V7.2L9 8.6z" fill="currentColor"/></svg></button></div>
+  <div class="hero"><h1 class="rainbow" id="title">Number Explorers</h1><div id="mascot"></div></div>
+  <p class="sub" data-t="sub"></p>
+  <p class="tip" id="noVoice" hidden data-t="noVoice"></p>
+  <p class="label" data-t="pickWorld"></p>
+  <div class="worlds" id="worlds"></div>
+  <p class="label" data-t="pickGame"></p>
+  <div class="games">
+    <button class="game" data-mode="count"><span class="gi">123</span><span data-t="gCount"></span><small data-t="gCountS"></small></button>
+    <button class="game" data-mode="add"><span class="gi">+</span><span data-t="gAdd"></span><small data-t="gAddS"></small></button>
+    <button class="game" data-mode="more"><span class="gi">&gt;</span><span data-t="gMore"></span><small data-t="gMoreS"></small></button>
+    <button class="game" data-mode="chess"><span class="gi glyph">&#9822;&#xFE0E;</span><span data-t="gChess"></span><small data-t="gChessS"></small></button>
+  </div>
+  <p class="label" data-t="upTo"></p>
+  <div class="levels">
+    <button class="lvl" data-level="little" data-t="lvlLittle"></button>
+    <button class="lvl" data-level="big" data-t="lvlBig"></button>
+  </div>
+  <p class="tip" data-t="tip"></p>
+</main>
+
+<main id="play" class="wrap" hidden>
+  <div class="bar">
+    <button class="icon" id="homeBtn" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z" fill="currentColor"/></svg></button>
+    <div class="prog" id="prog"></div>
+    <button class="icon mus" aria-label="Music on or off"><svg viewBox="0 0 24 24"><path d="M9 18.5A2.5 2.5 0 1 1 7 16V5l12-2v12.5A2.5 2.5 0 1 1 17 13V7.2L9 8.6z" fill="currentColor"/></svg></button>
+    <button class="langBtn" aria-label="English / Gaeilge"></button>
+    <button class="icon" id="sayBtn" aria-label="Say it again"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z" fill="currentColor"/></svg></button>
+  </div>
+  <div class="q" id="sum" hidden></div>
+  <p class="ask" id="ask"></p>
+  <div class="boxes" id="boxes"></div>
+  <p class="tally" id="tally"></p>
+  <div class="answers" id="answers"></div>
+</main>
+
+<main id="chess" class="wrap" hidden>
+  <div class="bar">
+    <button class="icon" id="cHome" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z" fill="currentColor"/></svg></button>
+    <div class="prog" id="cprog"></div>
+    <button class="icon mus" aria-label="Music on or off"><svg viewBox="0 0 24 24"><path d="M9 18.5A2.5 2.5 0 1 1 7 16V5l12-2v12.5A2.5 2.5 0 1 1 17 13V7.2L9 8.6z" fill="currentColor"/></svg></button>
+    <button class="langBtn" aria-label="English / Gaeilge"></button>
+    <button class="icon" id="cSay" aria-label="Say it again"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z" fill="currentColor"/></svg></button>
+  </div>
+  <div id="pickPiece">
+    <p class="ask" data-t="pickPiece"></p>
+    <div class="pieces" id="pieces"></div>
+  </div>
+  <div id="boardWrap" class="stackc" hidden>
+    <p class="ask" id="cAsk"></p>
+    <div class="board" id="board"></div>
+    <p class="tally" id="cTally"></p>
+  </div>
+</main>
+
+<main id="done" class="wrap done" hidden>
+  <div class="bigstars" id="bigstars"></div>
+  <h1 id="doneTitle">Well done!</h1>
+  <p class="fact" id="fact"></p>
+  <div class="row">
+    <button class="btn" id="againBtn" data-t="again"></button>
+    <button class="btn alt" id="menuBtn" data-t="menu"></button>
+  </div>
+</main>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const rand=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const svg=b=>`<svg viewBox="0 0 100 100" aria-hidden="true">${b}</svg>`;
+let uid=0;
+const STAR=on=>svg(`<polygon points="50,6 61,38 95,38 67,58 78,92 50,72 22,92 33,58 5,38 39,38" fill="${on?'#ffc93c':'rgba(127,127,127,.2)'}" stroke="${on?'#e89b00':'rgba(127,127,127,.5)'}" stroke-width="4" stroke-linejoin="round"/>`);
+
+/* ---------- sprites ---------- */
+const PLC=['#f4a259','#e76f51','#8ecae6','#c77dff','#90be6d'];
+const rocket=()=>svg(`<path d="M42 70Q50 98 58 70Z" fill="#ffb020"/><path d="M36 52 20 76l16-5zM64 52l16 24-16-5z" fill="#e8453c"/><path d="M50 6C66 20 68 48 64 72H36C32 48 34 20 50 6Z" fill="#eef2f7" stroke="#b9c3d0" stroke-width="2"/><path d="M50 6C57 12 61 19 63 26H37C39 19 43 12 50 6Z" fill="#e8453c"/><circle cx="50" cy="42" r="9" fill="#5ab8ff" stroke="#2b4a6f" stroke-width="3"/>`);
+const planet=i=>svg(`<g transform="rotate(-16 50 52)"><ellipse cx="50" cy="52" rx="46" ry="12" fill="none" stroke="#ffe08a" stroke-width="5"/></g><circle cx="50" cy="52" r="27" fill="${PLC[i%5]}"/><ellipse cx="41" cy="42" rx="9" ry="6" fill="#fff" opacity=".3"/><g transform="rotate(-16 50 52)"><path d="M4 52A46 12 0 0 0 96 52" fill="none" stroke="#ffe08a" stroke-width="5"/></g>`);
+const star=()=>svg(`<polygon points="50,6 61,38 95,38 67,58 78,92 50,72 22,92 33,58 5,38 39,38" fill="#ffd23f" stroke="#f0a500" stroke-width="4" stroke-linejoin="round"/><circle cx="42" cy="52" r="3.5" fill="#5a3b00"/><circle cx="58" cy="52" r="3.5" fill="#5a3b00"/><path d="M43 62q7 6 14 0" stroke="#5a3b00" stroke-width="3" fill="none" stroke-linecap="round"/>`);
+const alien=()=>svg(`<path d="M38 30 30 12M62 30l8-18" stroke="#6cc644" stroke-width="4" stroke-linecap="round"/><circle cx="30" cy="11" r="5" fill="#ff6ad5"/><circle cx="70" cy="11" r="5" fill="#ff6ad5"/><ellipse cx="50" cy="58" rx="31" ry="32" fill="#7ed957"/><circle cx="39" cy="52" r="9" fill="#fff"/><circle cx="61" cy="52" r="9" fill="#fff"/><circle cx="40" cy="54" r="4.5" fill="#1d2b12"/><circle cx="60" cy="54" r="4.5" fill="#1d2b12"/><path d="M40 72q10 8 20 0" stroke="#2d5a1e" stroke-width="3.5" fill="none" stroke-linecap="round"/>`);
+const moon=()=>svg(`<circle cx="50" cy="50" r="37" fill="#dfe2ea"/><circle cx="37" cy="38" r="8" fill="#b9bdc9"/><circle cx="63" cy="57" r="11" fill="#b9bdc9"/><circle cx="42" cy="68" r="5" fill="#b9bdc9"/><circle cx="64" cy="31" r="4" fill="#b9bdc9"/>`);
+const longneck=()=>svg(`<path d="M24 58Q8 62 2 78Q16 72 28 68Z" fill="#4fa94f"/><path d="M58 58Q70 42 72 18L86 20Q82 46 70 64Z" fill="#5cb85c"/><ellipse cx="82" cy="18" rx="11" ry="7" fill="#5cb85c"/><circle cx="85" cy="16" r="2" fill="#1d2b12"/><rect x="28" y="66" width="9" height="22" rx="3" fill="#4fa94f"/><rect x="54" y="66" width="9" height="22" rx="3" fill="#4fa94f"/><ellipse cx="45" cy="62" rx="27" ry="16" fill="#5cb85c"/><ellipse cx="40" cy="56" rx="10" ry="4" fill="#fff" opacity=".25"/>`);
+const stego=()=>svg(`<path d="M30 50 36 30 43 48ZM42 47l8-24 8 24ZM57 48l7-18 6 21Z" fill="#c0392b"/><path d="M22 62Q10 60 4 50Q12 68 24 70Z" fill="#e8892a"/><path d="M6 52 1 46M10 58 4 56" stroke="#c0392b" stroke-width="3" stroke-linecap="round"/><rect x="30" y="68" width="9" height="20" rx="3" fill="#d97a1f"/><rect x="58" y="68" width="9" height="20" rx="3" fill="#d97a1f"/><ellipse cx="50" cy="63" rx="30" ry="15" fill="#f39c34"/><ellipse cx="84" cy="68" rx="10" ry="7" fill="#f39c34"/><circle cx="87" cy="66" r="2" fill="#3a1d00"/>`);
+const egg=i=>{const c=['#8fc0a9','#f4a259','#c77dff'][i%3];return svg(`<ellipse cx="50" cy="54" rx="27" ry="35" fill="#f6efd9" stroke="#d9c9a0" stroke-width="3"/><circle cx="40" cy="40" r="5" fill="${c}"/><circle cx="60" cy="56" r="7" fill="${c}"/><circle cx="44" cy="70" r="4" fill="${c}"/><circle cx="61" cy="34" r="3" fill="${c}"/>`)};
+const foot=()=>svg(`<ellipse cx="50" cy="66" rx="17" ry="20" fill="#8a5a3b"/><ellipse cx="50" cy="30" rx="7" ry="16" fill="#8a5a3b"/><ellipse cx="29" cy="40" rx="7" ry="15" fill="#8a5a3b" transform="rotate(-28 29 40)"/><ellipse cx="71" cy="40" rx="7" ry="15" fill="#8a5a3b" transform="rotate(28 71 40)"/>`);
+const flag=inner=>{const id='c'+(uid++);return svg(`<rect x="6" y="10" width="5" height="84" rx="2" fill="#8a6a4a"/><clipPath id="${id}"><rect x="11" y="14" width="82" height="54" rx="3"/></clipPath><g clip-path="url(#${id})">${inner}</g><rect x="11" y="14" width="82" height="54" rx="3" fill="none" stroke="rgba(0,0,0,.25)" stroke-width="1.5"/>`)};
+const v3=(a,b,c)=>`<rect x="11" y="14" width="28" height="54" fill="${a}"/><rect x="39" y="14" width="27" height="54" fill="${b}"/><rect x="66" y="14" width="27" height="54" fill="${c}"/>`;
+const h3=(a,b,c)=>`<rect x="11" y="14" width="82" height="18" fill="${a}"/><rect x="11" y="32" width="82" height="18" fill="${b}"/><rect x="11" y="50" width="82" height="18" fill="${c}"/>`;
+const bg=c=>`<rect x="11" y="14" width="82" height="54" fill="${c}"/>`;
+const globe=()=>svg(`<circle cx="50" cy="50" r="38" fill="#3a8ee6"/><path d="M28 30q10-9 19 0q4 10-6 14q-8 2-6 12q-10-4-10-14q-2-8 3-12Z" fill="#5cc66a"/><path d="M58 52q10-6 16 4q2 12-8 18q-6-6-10-10q-2-8 2-12Z" fill="#5cc66a"/><path d="M55 22q9-2 13 5q-5 4-13 1Z" fill="#5cc66a"/><circle cx="50" cy="50" r="38" fill="none" stroke="#1d5fa8" stroke-width="4"/><ellipse cx="36" cy="32" rx="10" ry="6" fill="#fff" opacity=".25"/>`);
+const compass=()=>svg(`<circle cx="50" cy="50" r="38" fill="#fff" stroke="#c48a3a" stroke-width="8"/><polygon points="50,16 59,50 41,50" fill="#e8453c"/><polygon points="50,84 59,50 41,50" fill="#3a4a5c"/><circle cx="50" cy="50" r="5" fill="#c48a3a"/>`);
+
+const K=(s,p,d)=>({s,p,d});
+const IRL=K('Irish flag','Irish flags',()=>flag(v3('#169b62','#fff','#ff883e')));
+const SCO=K('Scottish flag','Scottish flags',()=>flag(bg('#005eb8')+'<path d="M11 14 93 68M93 14 11 68" stroke="#fff" stroke-width="10"/>'));
+const THEMES={
+ space:{name:'Space',icon:rocket,kinds:[K('rocket','rockets',rocket),K('planet','planets',planet),K('star','stars',star),K('alien','aliens',alien),K('moon','moons',moon)],
+  facts:['There are eight planets that go round the Sun. We live on planet Earth.','Jupiter is the biggest planet. More than a thousand Earths could fit inside it.','Mars is called the red planet because its dust is red.','Saturn’s rings are made of chunks of ice and rock.','The Moon goes all the way round the Earth about once a month.']},
+ dino:{name:'Dinosaurs',icon:stego,kinds:[K('long-neck dinosaur','long-neck dinosaurs',longneck),K('stegosaurus','stegosauruses',stego),K('dinosaur egg','dinosaur eggs',egg),K('dinosaur footprint','dinosaur footprints',foot)],
+  facts:['Stegosaurus had big plates along its back and spikes on its tail.','Baby dinosaurs hatched out of eggs, just like baby birds.','Birds are related to dinosaurs. A robin is a tiny cousin of T. rex!','Some long-neck dinosaurs were as long as three buses.','Dinosaur footprints have been found on the Isle of Skye, here in Scotland.']},
+ flags:{name:'Flags & maps',icon:globe,kinds:[
+IRL,IRL,IRL,SCO,SCO,SCO,
+  K('French flag','French flags',()=>flag(v3('#0055a4','#fff','#ef4135'))),
+  K('Italian flag','Italian flags',()=>flag(v3('#009246','#fff','#ce2b37'))),
+  K('German flag','German flags',()=>flag(h3('#000','#dd0000','#ffce00'))),
+  K('Japanese flag','Japanese flags',()=>flag(bg('#fff')+'<circle cx="52" cy="41" r="15" fill="#bc002d"/>')),
+  K('Swedish flag','Swedish flags',()=>flag(bg('#006aa7')+'<rect x="33" y="14" width="10" height="54" fill="#fecc00"/><rect x="11" y="36" width="82" height="10" fill="#fecc00"/>')),
+  K('globe','globes',globe),K('compass','compasses',compass)],
+  facts:['The flag of Ireland is green, white and orange.','Scotland’s flag is called the Saltire. It is a white cross on blue.','Japan’s flag has a red circle for the Sun.','There are seven continents in the world. We live in Europe.','A compass shows which way is north, so explorers don’t get lost.']}
+};
+
+
+/* ---------- languages ---------- */
+let lang='en';try{if(localStorage.getItem('numexpLang')==='ga')lang='ga'}catch(e){}
+const GANUM=['a náid','a haon','a dó','a trí','a ceathair','a cúig','a sé','a seacht','a hocht','a naoi','a deich'];
+const L={
+en:{title:'Number Explorers',sub:'Count, add and compare with rockets, dinosaurs and flags.',pickWorld:'1. Pick a world',pickGame:'2. Pick a game',upTo:'Numbers up to',
+ gCount:'Count',gCountS:'How many?',gAdd:'Add',gAddS:'Put them together',gMore:'More',gMoreS:'Which has more?',gChess:'Chess',gChessS:'Catch the baddies',
+ lvlLittle:'5 (little explorer)',lvlBig:'10 (big explorer)',tip:'Turn the sound up: every question is read out. Five questions a game, about three minutes.',
+ noVoice:'',pickPiece:'Pick a chess piece',again:'Play again',menu:'Pick another game',
+ worlds:{space:'Space',dino:'Dinosaurs',flags:'Flags & maps'},
+ num:n=>String(n),
+ pCount:g=>({text:`How many ${g[0].k.p}?`,speak:`How many ${g[0].k.p}? Tap each one to count.`}),
+ pAdd:g=>({text:'How many altogether?',speak:`${g[0].n} ${nm(g[0].k,g[0].n)} and ${g[1].n} ${nm(g[1].k,g[1].n)}. How many altogether?`}),
+ pMore:(g,f)=>{const w=f?'fewer':'more';return{text:`Which box has ${w} ${g[0].k.p}?`,speak:`Which box has ${w} ${g[0].k.p}? Tap the box.`}},
+ tMore:'Count each box if you like, then tap the box.',tStart:'Tap each one to count it.',tAll:n=>`You counted ${n}! Now tap the answer.`,tSoFar:n=>`Counted ${n}…`,
+ praiseW:['Yes!','Brilliant!','Well done!','Super counting!','Amazing!'],
+ prCount:(p,n,k)=>`${p} ${n} ${nm(k,n)}.`,prAdd:(p,a,b,c)=>`${p} ${a} and ${b} makes ${c}.`,prMore:(p,a,b,f)=>`${p} ${a} is ${f?'fewer':'more'} than ${b}.`,
+ missMore:'Not quite. Let’s count both boxes.',missCount:'Not quite. Let’s count them together.',boxHas:n=>`This box has ${n}.`,nowAnswer:'Now tap the answer.',
+ doneT:['Well done, explorer!','Brilliant counting!','Five stars!'],dyk:'Did you know?',allStars:n=>`You got all ${n===5?'five':'three'} stars!`,
+ facts:{space:['There are eight planets that go round the Sun. We live on planet Earth.','Jupiter is the biggest planet. More than a thousand Earths could fit inside it.','Mars is called the red planet because its dust is red.','Saturn’s rings are made of chunks of ice and rock.','The Moon goes all the way round the Earth about once a month.'],
+  dino:['Stegosaurus had big plates along its back and spikes on its tail.','Baby dinosaurs hatched out of eggs, just like baby birds.','Birds are related to dinosaurs. A robin is a tiny cousin of T. rex!','Some long-neck dinosaurs were as long as three buses.','Dinosaur footprints have been found on the Isle of Skye, here in Scotland.'],
+  flags:['The flag of Ireland is green, white and orange.','Scotland’s flag is called the Saltire. It is a white cross on blue.','Japan’s flag has a red circle for the Sun.','There are seven continents in the world. We live in Europe.','A compass shows which way is north, so explorers don’t get lost.']},
+ cFacts:['The knight is the only chess piece that can jump over other pieces.','The queen can move further than any other chess piece.','People have been playing chess for more than a thousand years.','At the start of a chess game, each player has two rooks, two bishops and two knights.'],
+ pieces:{queen:{n:'Queen',how:'The queen is the strongest piece. She moves in straight lines and diagonals, as far as she likes.',w:'the queen'},
+  rook:{n:'Rook',how:'The rook moves in straight lines. Up, down, and side to side.',w:'the rook'},
+  bishop:{n:'Bishop',how:'The bishop moves on the diagonals, like the arms of an X.',w:'the bishop'},
+  knight:{n:'Knight',how:'The knight jumps in an L shape. Two squares one way, then one square to the side. It can jump over things.',w:'the knight'}},
+ pickSay:'Pick a chess piece. The queen is the easiest. The knight is the trickiest.',done:'Done! Play again',level:n=>'Level '+n,
+ catchAll:'Catch all the baddies!',cAsk:w=>`Catch the baddies with ${w}!`,cLeft:n=>`${n} ${n===1?'baddie':'baddies'} left. Tap a green dot to move.`,cAll:'You caught them all!',
+ cant:w=>`${w[0].toUpperCase()+w.slice(1)} can’t go there. Try a green dot.`,gotOne:n=>`Got one! ${n} ${n===1?'baddie':'baddies'} left.`,caughtAll:'You caught all the baddies!',moreBad:'More baddies! Catch them all!',tapDot:'Tap a green dot to move.'},
+ga:{title:'Taiscéalaithe na nUimhreacha',sub:'Comhair, suimigh agus cuir i gcomparáid le roicéid, dineasáir agus bratacha.',pickWorld:'1. Roghnaigh domhan',pickGame:'2. Roghnaigh cluiche',upTo:'Uimhreacha suas go',
+ gCount:'Comhair',gCountS:'Cé mhéad?',gAdd:'Suimigh',gAddS:'Cuir le chéile',gMore:'Níos mó',gMoreS:'Cé acu is mó?',gChess:'Ficheall',gChessS:'Beir ar na bithiúnaigh',
+ lvlLittle:'5 (taiscéalaí beag)',lvlBig:'10 (taiscéalaí mór)',tip:'Cas suas an fhuaim: léitear gach ceist amach. Cúig cheist i ngach cluiche.',
+ noVoice:'Níl guth Gaeilge ar an ngléas seo, mar sin ní léitear na focail amach as Gaeilge. Léigh os ard iad dó!',pickPiece:'Roghnaigh píosa ficheall',again:'Imir arís',menu:'Roghnaigh cluiche eile',
+ worlds:{space:'An Spás',dino:'Dineasáir',flags:'Bratacha agus léarscáileanna'},
+ num:n=>GANUM[n]||String(n),
+ pCount:()=>({text:'Cé mhéad atá ann?',speak:'Cé mhéad atá ann? Brúigh ar gach ceann acu chun iad a chomhaireamh.'}),
+ pAdd:g=>({text:'Cé mhéad atá ann ar fad?',speak:`${g[0].n} agus ${g[1].n}. Cé mhéad atá ann ar fad?`}),
+ pMore:(g,f)=>{const w=f?'níos lú':'níos mó';return{text:`Cén bosca a bhfuil ${w} ann?`,speak:`Cén bosca a bhfuil ${w} ann? Brúigh ar an mbosca.`}},
+ tMore:'Comhair gach bosca más maith leat, ansin brúigh ar an mbosca.',tStart:'Brúigh ar gach ceann chun é a chomhaireamh.',tAll:n=>`Chomhair tú ${n}! Anois brúigh ar an bhfreagra.`,tSoFar:n=>`${n} go dtí seo…`,
+ praiseW:['Maith thú!','Togha!','Ar fheabhas!','An-mhaith!','Iontach!'],
+ prCount:(p,n)=>`${p} ${n}.`,prAdd:(p,a,b,c)=>`${p} ${a} agus ${b}, sin ${c}.`,prMore:(p,a,b,f)=>`${p} Tá ${a} ${f?'níos lú':'níos mó'} ná ${b}.`,
+ missMore:'Níl sé sin ceart. Comhairimis an dá bhosca.',missCount:'Níl sé sin ceart. Comhairimis le chéile.',boxHas:n=>`Tá ${n} sa bhosca seo.`,nowAnswer:'Anois brúigh ar an bhfreagra.',
+ doneT:['Maith thú, a thaiscéalaí!','Comhaireamh iontach!','Na réalta ar fad!'],dyk:'An raibh a fhios agat?',allStars:n=>`Fuair tú na ${n===5?'cúig':'trí'} réalta ar fad!`,
+ facts:{space:['Tá ocht bpláinéad ag dul timpeall na Gréine. Tá muid inár gcónaí ar an Domhan.','Is é Iúpatar an pláinéad is mó. D’fhéadfadh níos mó ná míle Domhan dul isteach ann.','Tugtar an pláinéad dearg ar Mhars mar go bhfuil a dheannach dearg.','Tá fáinní Shatarn déanta as píosaí oighir agus carraige.','Téann an Ghealach timpeall an Domhain uair sa mhí, nach mór.'],
+  dino:['Bhí plátaí móra ar dhroim an stegosaurus agus spící ar a eireaball.','Tháinig dineasáir bheaga amach as uibheacha, díreach cosúil le héin bheaga.','Tá gaol ag éin le dineasáir. Is col ceathrar beag le T. rex é an spideog!','Bhí roinnt dineasár muineál fada chomh fada le trí bhus.','Fuarthas loirg dineasár ar an Oileán Sgitheanach, anseo in Albain.'],
+  flags:['Tá bratach na hÉireann glas, bán agus oráiste.','Tugtar an Saltire ar bhratach na hAlban. Is cros bhán ar ghorm í.','Tá ciorcal dearg ar bhratach na Seapáine don Ghrian.','Tá seacht mór-roinn ar domhan. Tá muid inár gcónaí san Eoraip.','Taispeánann compás cá bhfuil an tuaisceart, ionas nach rachaidh taiscéalaithe amú.']},
+ cFacts:['Is é an ridire an t-aon phíosa ficheall atá in ann léim thar phíosaí eile.','Is féidir leis an mbanríon bogadh níos faide ná aon phíosa eile.','Tá daoine ag imirt fichille le breis is míle bliain.','Ag tús cluiche fichille, bíonn dhá chaiseal, dhá easpag agus dhá ridire ag gach imreoir.'],
+ pieces:{queen:{n:'Banríon',how:'Is í an bhanríon an píosa is láidre. Bogann sí i línte díreacha agus go trasnánach, chomh fada agus is mian léi.',w:'leis an mbanríon'},
+  rook:{n:'Caiseal',how:'Bogann an caiseal i línte díreacha. Suas, síos, agus ó thaobh go taobh.',w:'leis an gcaiseal'},
+  bishop:{n:'Easpag',how:'Bogann an t-easpag go trasnánach, cosúil le géaga X.',w:'leis an easpag'},
+  knight:{n:'Ridire',how:'Léimeann an ridire i gcruth L. Dhá chearnóg i dtreo amháin, ansin cearnóg amháin ar leataobh. Is féidir leis léim thar rudaí.',w:'leis an ridire'}},
+ pickSay:'Roghnaigh píosa ficheall. Is í an bhanríon an ceann is éasca. Is é an ridire an ceann is deacra.',done:'Déanta! Imir arís',level:n=>'Leibhéal '+n,
+ catchAll:'Beir ar na bithiúnaigh go léir!',cAsk:w=>`Beir ar na bithiúnaigh ${w}!`,cLeft:n=>`${n} fágtha. Brúigh ar phonc glas chun bogadh.`,cAll:'Rug tú orthu go léir!',
+ cant:w=>`Ní féidir ${w} dul ansin. Bain triail as ponc glas.`,gotOne:n=>`Rug tú ar cheann! ${n} fágtha.`,caughtAll:'Rug tú ar na bithiúnaigh go léir!',moreBad:'Tuilleadh bithiúnach! Beir orthu go léir!',tapDot:'Brúigh ar phonc glas chun bogadh.'}
+};
+const D=()=>L[lang];
+
+/* ---------- speech ---------- */
+let voice=null,gaVoice=null;
+const pickVoice=()=>{try{const vs=speechSynthesis.getVoices();voice=vs.find(v=>/en.GB/i.test(v.lang))||vs.find(v=>/^en/i.test(v.lang))||null;gaVoice=vs.find(v=>/^ga/i.test(v.lang))||null;const nv=document.getElementById('noVoice');if(nv)nv.hidden=!(lang==='ga'&&!gaVoice)}catch(e){}};
+try{pickVoice();speechSynthesis.onvoiceschanged=pickVoice}catch(e){}
+function say(t){try{speechSynthesis.cancel();if(lang==='ga'&&!gaVoice)return;const u=new SpeechSynthesisUtterance(t);u.onstart=()=>duck(true);u.onend=u.onerror=()=>duck(false);if(lang==='ga'){u.voice=gaVoice;u.lang='ga-IE'}else{if(voice)u.voice=voice;u.lang='en-GB'}u.rate=.88;u.pitch=1.1;speechSynthesis.speak(u)}catch(e){}}
+
+
+/* ---------- music and sound effects ---------- */
+let AC=null,master=null,mus=null,mTimer=null,nextT=0,step=0,musicOn=true;
+try{musicOn=localStorage.getItem('numexpMusic')!=='off'}catch(e){}
+function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=.8;master.connect(AC.destination);mus=AC.createGain();mus.gain.value=.55;mus.connect(master)}catch(e){AC=null}}
+ if(AC&&AC.state==='suspended')AC.resume().catch(()=>{});return AC}
+const NOTE=n=>440*Math.pow(2,(n-69)/12);
+function tone(f,dur,type,vol,when,dest){const a=ac();if(!a)return;const t=when||a.currentTime,o=a.createOscillator(),g=a.createGain();o.type=type||'triangle';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(dest||master);o.start(t);o.stop(t+dur+.05)}
+function duck(on){if(mus&&AC)mus.gain.setTargetAtTime(on?.18:.55,AC.currentTime,.08)}
+const SCALE=[60,62,64,65,67,69,71,72,74,76,77,79];
+const sfx={
+ tap:n=>tone(NOTE(SCALE[(n-1)%SCALE.length]+12),.25,'sine',.25),
+ win:()=>[72,76,79,84].forEach((n,i)=>tone(NOTE(n),.35,'triangle',.22,AC&&AC.currentTime+i*.11)),
+ miss:()=>{tone(NOTE(55),.25,'sine',.2);tone(NOTE(52),.35,'sine',.2,AC&&AC.currentTime+.18)},
+ move:()=>tone(NOTE(67),.12,'triangle',.18),
+ zap:()=>{const a=ac();if(!a)return;const o=a.createOscillator(),g=a.createGain(),t=a.currentTime;o.type='square';o.frequency.setValueAtTime(900,t);o.frequency.exponentialRampToValueAtTime(200,t+.25);g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.28);o.connect(g);g.connect(master);o.start(t);o.stop(t+.3)}
+};
+/* three little tunes, one per world, all in C major */
+const SONGS={
+ space:{bpm:84,wave:'sine',mel:[72,0,76,79,81,0,79,76,74,0,76,72,67,0,0,0,72,0,76,79,84,0,81,79,76,74,72,74,72,0,0,0]},
+ dino:{bpm:116,wave:'triangle',mel:[60,64,67,64,69,67,64,0,65,69,72,69,67,0,0,0,60,64,67,72,69,67,64,62,67,65,64,62,60,0,0,0]},
+ flags:{bpm:104,wave:'triangle',mel:[67,67,72,72,76,76,72,0,77,77,74,74,71,0,0,0,67,69,71,72,74,76,74,72,71,74,72,71,72,0,0,0]}
+};
+const BASS=[48,48,53,53,55,55,48,48];
+function sched(){const m=SONGS[st.theme],spb=60/m.bpm/2;
+ while(nextT<AC.currentTime+.2){const n=m.mel[step%m.mel.length];
+  if(n)tone(NOTE(n),spb*1.7,m.wave,.09,nextT,mus);
+  if(step%4===0)tone(NOTE(BASS[(step/4|0)%8]),spb*3.6,'sine',.12,nextT,mus);
+  nextT+=spb;step++}}
+function startMusic(){const a=ac();if(!a||mTimer||!musicOn)return;nextT=a.currentTime+.1;step=0;mTimer=setInterval(sched,40)}
+function stopMusic(){clearInterval(mTimer);mTimer=null}
+function paintMus(){document.querySelectorAll('.mus').forEach(b=>{b.classList.toggle('off',!musicOn);b.setAttribute('aria-pressed',musicOn)})}
+document.addEventListener('click',()=>{ac();if(musicOn)startMusic()});
+document.addEventListener('visibilitychange',()=>{if(!AC)return;document.hidden?AC.suspend():AC.resume()});
+
+/* ---------- state ---------- */
+const ROUNDS=5;
+const st={theme:'space',level:'little',mode:'count',i:0,q:null,count:0,busy:false,auto:false,timers:[]};
+try{const s=JSON.parse(localStorage.getItem('numexp')||'{}');if(THEMES[s.theme])st.theme=s.theme;if(s.level==='big')st.level='big'}catch(e){}
+const save=()=>{try{localStorage.setItem('numexp',JSON.stringify({theme:st.theme,level:st.level}))}catch(e){}};
+const later=(f,ms)=>st.timers.push(setTimeout(f,ms));
+const clearT=()=>{st.timers.forEach(clearTimeout);st.timers=[];st.auto=false};
+const nm=(k,n)=>n===1?k.s:k.p;
+
+function show(id){for(const s of ['home','play','chess','done'])$('#'+s).hidden=s!==id;window.scrollTo(0,0)}
+
+const RAIN=['#ff5d5d','#ffa62b','#ffd23f','#3cb371','#3a8ee6','#9b4dca'];
+function paintTitle(){$('#title').innerHTML=[...D().title].map((c,i)=>c===' '?' ':`<span style="color:${RAIN[i%6]};animation-delay:${i*90}ms">${c}</span>`).join('')}
+const GROUND={
+ space:`<svg viewBox="0 0 400 100" preserveAspectRatio="none"><ellipse cx="320" cy="140" rx="200" ry="90" fill="#3b2f9a"/><circle cx="300" cy="70" r="6" fill="#2a2270"/><circle cx="360" cy="80" r="9" fill="#2a2270"/></svg>`,
+ dino:`<svg viewBox="0 0 400 100" preserveAspectRatio="none"><path d="M260 100 300 30h24l40 70Z" fill="#8a5a3b"/><path d="M300 30q12-12 24 0" fill="#e8453c"/><path d="M0 100V60q60-30 130 0t140-6q70-24 130 10v36Z" fill="#8cc152"/><path d="M0 100V78q80-18 170 4t230-6v24Z" fill="#6aa83a"/></svg>`,
+ flags:`<svg viewBox="0 0 400 100" preserveAspectRatio="none"><path d="M0 100V70q50-20 100 0t100 0t100 0t100 0v30Z" fill="#7cc4f0"/><path d="M0 100V82q50-14 100 0t100 0t100 0t100 0v18Z" fill="#3a8ee6"/></svg>`};
+function paintDeco(){const ks=THEMES[st.theme].kinds,spots=[[4,12,70],[84,8,60],[8,58,56],[88,46,80],[46,4,48],[70,70,54]];
+ $('#deco').innerHTML=spots.map(([x,y,w],i)=>`<span style="left:${x}%;top:${y}%;width:${w}px;height:${w}px;animation-delay:-${i*1.3}s">${ks[i%ks.length].d(i)}</span>`).join('')+`<span class="ground">${GROUND[st.theme]}</span>`;
+ $('#mascot').innerHTML=THEMES[st.theme].icon(2)}
+function paintHome(){
+ document.body.className=st.theme;paintDeco();paintMus();paintLang();
+ $('#worlds').innerHTML=Object.entries(THEMES).map(([k,t])=>`<button class="world ${k}" data-theme="${k}" aria-pressed="${k===st.theme}">${t.icon(1)}${D().worlds[k]}</button>`).join('');
+ document.querySelectorAll('.lvl').forEach(b=>b.setAttribute('aria-pressed',b.dataset.level===st.level));
+}
+
+function opts(ans,max){
+ const s=new Set([ans]);let n=0;
+ while(s.size<3&&n++<40){const c=ans+pick([-2,-1,1,2]);if(c>=1&&c<=max)s.add(c)}
+ while(s.size<3){s.add(rand(1,max))}
+ return [...s].sort((a,b)=>a-b);
+}
+function twoKinds(){const ks=THEMES[st.theme].kinds,a=pick(ks);let b=pick(ks);while(b===a)b=pick(ks);return [a,b]}
+
+function newQ(){
+ const M=st.level==='little'?5:10,big=st.level==='big';let q;
+ if(st.mode==='count'){const n=big?rand(3,10):rand(1,5),k=pick(THEMES[st.theme].kinds);q={type:'count',g:[{k,n}],ans:n,opts:opts(n,M)}}
+ else if(st.mode==='add'){let a,b;do{a=rand(1,M-1);b=rand(1,M-a)}while(big&&a+b<4);const [k1,k2]=twoKinds();q={type:'add',g:[{k:k1,n:a},{k:k2,n:b}],ans:a+b,opts:opts(a+b,M)}}
+ else{let a,b;do{a=rand(1,M);b=rand(1,M)}while(a===b);const k=pick(THEMES[st.theme].kinds),fewer=big&&Math.random()<.4;q={type:'more',g:[{k,n:a},{k,n:b}],fewer,ans:fewer?(a<b?0:1):(a>b?0:1)}}
+ st.q=q;st.count=0;st.busy=false;
+}
+
+function prompt(){const q=st.q,g=q.g;
+ if(q.type==='count')return D().pCount(g);
+ if(q.type==='add')return D().pAdd(g);
+ return D().pMore(g,q.fewer);
+}
+
+function render(){
+ const q=st.q;
+ $('#prog').innerHTML=Array.from({length:ROUNDS},(_,i)=>STAR(i<st.i)).join('');
+ const sum=$('#sum');sum.hidden=q.type!=='add';
+ if(q.type==='add')sum.innerHTML=`${q.g[0].n} + ${q.g[1].n} = <span class="blank" id="blank">?</span>`;
+ $('#ask').textContent=prompt().text;
+ const more=q.type==='more';
+ $('#boxes').innerHTML=q.g.map((g,gi)=>{
+  const objs=Array.from({length:g.n},(_,j)=>more?`<span class="obj" style="animation-delay:${j*70}ms">${g.k.d(j)}<span class="badge"></span></span>`:`<button class="obj" style="animation-delay:${j*70}ms" aria-label="${g.k.s}">${g.k.d(j)}<span class="badge"></span></button>`).join('');
+  return more?`<button class="box" data-g="${gi}" aria-label="Box ${gi+1}">${objs}</button>`:`<div class="box">${objs}</div>`;
+ }).join('');
+ $('#answers').innerHTML=more?'':q.opts.map(v=>`<button class="ans" data-v="${v}">${v}</button>`).join('');
+ tally();
+}
+
+function tally(){
+ const q=st.q,t=$('#tally');
+ if(q.type==='more'){t.textContent=D().tMore;return}
+ const total=q.g.reduce((s,g)=>s+g.n,0);
+ t.textContent=st.count===0?D().tStart:st.count===total?D().tAll(total):D().tSoFar(st.count);
+}
+
+function start(mode){clearT();st.mode=mode;st.i=0;newQ();render();show('play');say(prompt().speak)}
+
+function praise(){const q=st.q,d=D(),p=pick(d.praiseW);
+ if(q.type==='count')return d.prCount(p,q.ans,q.g[0].k);
+ if(q.type==='add')return d.prAdd(p,q.g[0].n,q.g[1].n,q.ans);
+ const a=q.g[q.ans].n,b=q.g[1-q.ans].n;return d.prMore(p,a,b,q.fewer);
+}
+
+function confetti(){const cols=['#ffc93c','#ff7a3d','#3cb371','#5ab8ff','#ff6ad5'];
+ for(let i=0;i<22;i++){const d=document.createElement('div');d.className='cf';d.style.left=rand(0,96)+'vw';d.style.animationDelay=(Math.random()*.4)+'s';
+  d.innerHTML=`<svg viewBox="0 0 100 100"><polygon points="50,6 61,38 95,38 67,58 78,92 50,72 22,92 33,58 5,38 39,38" fill="${pick(cols)}"/></svg>`;document.body.appendChild(d);setTimeout(()=>d.remove(),2200)}}
+
+function win(el){
+ st.busy=true;clearT();el.classList.add(st.q.type==='more'?'right':'ok');
+ const bl=$('#blank');if(bl){bl.textContent=st.q.ans;bl.classList.add('ok')}
+ st.i++;$('#prog').innerHTML=Array.from({length:ROUNDS},(_,i)=>STAR(i<st.i)).join('');
+ confetti();sfx.win();say(praise());
+ later(()=>{if(st.i>=ROUNDS)finish();else{newQ();render();say(prompt().speak)}},2600);
+}
+
+function miss(el){
+ el.disabled=true;el.classList.add(st.q.type==='more'?'wrong':'no');sfx.miss();
+ say(st.q.type==='more'?D().missMore:D().missCount);
+ later(autoCount,1700);
+}
+
+function autoCount(){
+ const q=st.q,boxes=[...document.querySelectorAll('#boxes .box')];
+ st.auto=true;st.count=0;
+ document.querySelectorAll('#boxes .obj').forEach(o=>o.classList.remove('on'));
+ const steps=[];
+ boxes.forEach((b,bi)=>{let n=0;b.querySelectorAll('.obj').forEach(o=>{steps.push({o,v:q.type==='more'?++n:steps.length+1})});if(q.type==='more')steps.push({say:D().boxHas(q.g[bi].n)})});
+ let t=0;
+ steps.forEach(s=>{later(()=>{if(s.say){say(s.say);return}s.o.classList.add('on','pop');s.o.querySelector('.badge').textContent=s.v;say(D().num(s.v));sfx.tap(s.v);if(q.type!=='more'){st.count=s.v;tally()}},t);t+=s.say?1600:800});
+ later(()=>{st.auto=false;say(q.type==='more'?prompt().text:D().nowAnswer)},t+300);
+}
+
+function finish(chess){
+ const d=D(),n=chess?CROUNDS:ROUNDS,f=pick(chess?d.cFacts:d.facts[st.theme]);
+ $('#bigstars').innerHTML=Array.from({length:n},()=>STAR(true)).join('');
+ $('#doneTitle').textContent=pick(d.doneT);
+ $('#fact').innerHTML=`<b>${d.dyk}</b>`;$('#fact').append(f);
+ show('done');confetti();sfx.win();say(`${d.allStars(n)} ${d.dyk} ${f}`);
+}
+
+/* ---------- chess ---------- */
+const N=5,CROUNDS=3;
+const ORTH=[[1,0],[-1,0],[0,1],[0,-1]],DIAG=[[1,1],[1,-1],[-1,1],[-1,-1]];
+const PIECES={
+ queen:{name:'queen',g:'♛︎',lv:1,dirs:[...ORTH,...DIAG],slide:true,how:'The queen is the strongest piece. She moves in straight lines and diagonals, as far as she likes.'},
+ rook:{name:'rook',g:'♜︎',lv:2,dirs:ORTH,slide:true,how:'The rook moves in straight lines. Up, down, and side to side.'},
+ bishop:{name:'bishop',g:'♝︎',lv:3,dirs:DIAG,slide:true,how:'The bishop moves on the diagonals, like the arms of an X.'},
+ knight:{name:'knight',g:'♞︎',lv:4,dirs:[[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]],slide:false,how:'The knight jumps in an L shape. Two squares one way, then one square to the side. It can jump over things.'}
+};
+const CFACTS=['The knight is the only chess piece that can jump over other pieces.','The queen can move further than any other chess piece.','People have been playing chess for more than a thousand years.','At the start of a chess game, each player has two rooks, two bishops and two knights.'];
+const baddie=()=>svg(`<path d="M30 32 20 10 42 26ZM70 32l10-22-22 16Z" fill="#6a2a9c"/><path d="M16 88Q12 40 50 22q38 18 34 66q-8-8-17 0q-8-8-17 0q-8-8-17 0q-9-8-17 0Z" fill="#9b4dca"/><circle cx="38" cy="52" r="9" fill="#fff"/><circle cx="62" cy="52" r="9" fill="#fff"/><circle cx="40" cy="54" r="4.5" fill="#1d1028"/><circle cx="60" cy="54" r="4.5" fill="#1d1028"/><path d="M27 39l18 7M73 39l-18 7" stroke="#3b0f5c" stroke-width="5" stroke-linecap="round"/><path d="M40 72q10-6 20 0" stroke="#3b0f5c" stroke-width="4" fill="none" stroke-linecap="round"/>`);
+const cs={piece:null,round:0,pos:null,bad:new Set()};
+let cleared=new Set();
+try{cleared=new Set(JSON.parse(localStorage.getItem('numexpChess')||'[]'))}catch(e){}
+const key=p=>p[0]+','+p[1];
+
+function moves(p,pos,bad){const out=[];
+ for(const [dr,dc] of p.dirs){let r=pos[0]+dr,c=pos[1]+dc;
+  while(r>=0&&r<N&&c>=0&&c<N){out.push([r,c]);if(!p.slide||bad.has(r+','+c))break;r+=dr;c+=dc}}
+ return out}
+
+function makeBoard(p,count){
+ for(let t=0;t<300;t++){
+  const start=[rand(0,N-1),rand(0,N-1)],seq=[],used=new Set([key(start)]);let cur=start,ok=true;
+  for(let i=0;i<count;i++){const o=moves(p,cur,new Set()).filter(m=>!used.has(key(m)));if(!o.length){ok=false;break}const m=pick(o);seq.push(m);used.add(key(m));cur=m}
+  if(!ok)continue;
+  const bad=new Set(seq.map(key));cur=start;
+  for(const m of seq){if(!moves(p,cur,bad).some(x=>key(x)===key(m))){ok=false;break}bad.delete(key(m));cur=m}
+  if(ok)return{pos:start,bad:new Set(seq.map(key))};
+ }
+ return{pos:[0,0],bad:new Set(['0,2'])};
+}
+
+function chessMenu(){
+ clearT();st.mode='chess';cs.piece=null;
+ $('#pieces').innerHTML=Object.entries(PIECES).map(([k,p])=>`<button class="piece" data-p="${k}"><span class="glyph">${p.g}</span>${D().pieces[k].n}<span class="lv">${Array.from({length:4},(_,i)=>STAR(i<p.lv)).join('')}</span><small>${cleared.has(k)?D().done:D().level(p.lv)}</small></button>`).join('');
+ $('#pickPiece').hidden=false;$('#boardWrap').hidden=true;$('#cprog').innerHTML='';
+ show('chess');say(D().pickSay);
+}
+
+function startChess(k){clearT();st.mode='chess';cs.piece=k;cs.round=0;newBoard();show('chess');say(`${D().pieces[k].how} ${D().catchAll}`)}
+
+function newBoard(){
+ const p=PIECES[cs.piece],n=st.level==='little'?rand(2,3):rand(3,5),b=makeBoard(p,n);
+ cs.pos=b.pos;cs.bad=b.bad;st.busy=false;
+ $('#pickPiece').hidden=true;$('#boardWrap').hidden=false;
+ $('#cAsk').textContent=D().cAsk(D().pieces[cs.piece].w);
+ drawBoard();
+}
+
+function drawBoard(){
+ const p=PIECES[cs.piece],can=new Set(moves(p,cs.pos,cs.bad).map(key));
+ $('#cprog').innerHTML=Array.from({length:CROUNDS},(_,i)=>STAR(i<cs.round)).join('');
+ let h='';
+ for(let r=0;r<N;r++)for(let c=0;c<N;c++){const k=r+','+c,has=cs.bad.has(k),me=key(cs.pos)===k;
+  h+=`<button class="sq ${(r+c)%2?'d':'l'}${can.has(k)&&!st.busy?' can':''}${has?' has':''}" data-k="${k}" aria-label="${me?p.name:has?'baddie':'square'}">${me?`<span class="glyph">${p.g}</span>`:has?baddie():''}</button>`}
+ $('#board').innerHTML=h;
+ const left=cs.bad.size;
+ $('#cTally').textContent=left?D().cLeft(left):D().cAll;
+}
+
+$('#board').addEventListener('click',e=>{
+ const s=e.target.closest('.sq');if(!s||st.busy)return;
+ const p=PIECES[cs.piece],k=s.dataset.k;
+ if(k===key(cs.pos))return;
+ if(!moves(p,cs.pos,cs.bad).some(m=>key(m)===k)){sfx.miss();say(D().cant(D().pieces[cs.piece].w));return}
+ cs.pos=k.split(',').map(Number);
+ if(!cs.bad.has(k))sfx.move();
+ if(cs.bad.has(k)){cs.bad.delete(k);sfx.zap();const left=cs.bad.size;
+  if(!left){st.busy=true;cs.round++;drawBoard();confetti();setTimeout(sfx.win,300);say(pick(D().praiseW)+' '+D().caughtAll);
+   later(()=>{if(cs.round>=CROUNDS){cleared.add(cs.piece);try{localStorage.setItem('numexpChess',JSON.stringify([...cleared]))}catch(e){}finish(true)}else{newBoard();say(D().moreBad)}},2600);return}
+  say(D().gotOne(left));
+ }
+ drawBoard();
+});
+$('#pieces').addEventListener('click',e=>{const b=e.target.closest('.piece');if(b)startChess(b.dataset.p)});
+$('#cHome').addEventListener('click',()=>{clearT();try{speechSynthesis.cancel()}catch(e){}paintHome();show('home')});
+$('#cSay').addEventListener('click',()=>{if(cs.piece)say(D().pieces[cs.piece].how+' '+D().tapDot);else say(D().pickSay)});
+
+/* ---------- events ---------- */
+$('#worlds').addEventListener('click',e=>{const b=e.target.closest('.world');if(!b)return;st.theme=b.dataset.theme;save();paintHome();say(D().worlds[st.theme])});
+document.querySelectorAll('.lvl').forEach(b=>b.addEventListener('click',()=>{st.level=b.dataset.level;save();paintHome()}));
+document.querySelectorAll('.game').forEach(b=>b.addEventListener('click',()=>b.dataset.mode==='chess'?chessMenu():start(b.dataset.mode)));
+$('#boxes').addEventListener('click',e=>{
+ if(st.busy||st.auto)return;
+ if(st.q.type==='more'){const b=e.target.closest('.box');if(!b||b.disabled)return;+b.dataset.g===st.q.ans?win(b):miss(b);return}
+ const o=e.target.closest('.obj');if(!o||o.classList.contains('on'))return;
+ st.count++;o.classList.add('on','pop');o.querySelector('.badge').textContent=st.count;setTimeout(()=>o.classList.remove('pop'),400);say(D().num(st.count));sfx.tap(st.count);tally();
+});
+$('#answers').addEventListener('click',e=>{const b=e.target.closest('.ans');if(!b||b.disabled||st.busy||st.auto)return;+b.dataset.v===st.q.ans?win(b):miss(b)});
+$('#homeBtn').addEventListener('click',()=>{clearT();try{speechSynthesis.cancel()}catch(e){}paintHome();show('home')});
+$('#sayBtn').addEventListener('click',()=>say(prompt().speak));
+$('#againBtn').addEventListener('click',()=>st.mode==='chess'?chessMenu():start(st.mode));
+$('#menuBtn').addEventListener('click',()=>{clearT();paintHome();show('home')});
+function paintLang(){
+ document.documentElement.lang=lang==='ga'?'ga':'en-GB';
+ document.querySelectorAll('[data-t]').forEach(el=>{el.textContent=D()[el.dataset.t]});
+ document.querySelectorAll('.langBtn').forEach(b=>{b.innerHTML=`<span class="${lang==='en'?'on':''}">EN</span><span class="${lang==='ga'?'on':''}">GA</span>`;b.setAttribute('aria-pressed',lang==='ga')});
+ paintTitle();pickVoice();
+}
+document.querySelectorAll('.langBtn').forEach(b=>b.addEventListener('click',e=>{
+ e.stopPropagation();lang=lang==='en'?'ga':'en';try{localStorage.setItem('numexpLang',lang)}catch(_){}
+ try{speechSynthesis.cancel()}catch(_){}
+ paintHome();
+ if(!$('#play').hidden&&st.q){$('#ask').textContent=prompt().text;tally();say(prompt().speak)}
+ if(!$('#chess').hidden){if(cs.piece&&!$('#boardWrap').hidden){$('#cAsk').textContent=D().cAsk(D().pieces[cs.piece].w);drawBoard()}else chessMenu()}
+}));
+document.querySelectorAll('.mus').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();ac();musicOn=!musicOn;try{localStorage.setItem('numexpMusic',musicOn?'on':'off')}catch(_){}musicOn?startMusic():stopMusic();paintMus()}));
+paintHome();
+}
+</script>
+</body>
+</html>
